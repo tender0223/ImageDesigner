@@ -92,7 +92,7 @@ namespace ImageDesigner
             lbFmt.AutoSize = true;
             _cmbFormat = new ComboBox();
             _cmbFormat.DropDownStyle = ComboBoxStyle.DropDownList;
-            _cmbFormat.Items.AddRange(new object[] { "保持原格式", "PNG", "JPG", "BMP" });
+            _cmbFormat.Items.AddRange(new object[] { "保持原格式", "PNG", "JPG", "BMP", "GIF", "TIFF", "ICO" });
             _cmbFormat.SelectedIndex = 0;
             _cmbFormat.Location = new Point(100, 148);
             _cmbFormat.Width = 130;
@@ -380,6 +380,9 @@ namespace ImageDesigner
                     case 1: ext = ".png"; break;
                     case 2: ext = ".jpg"; break;
                     case 3: ext = ".bmp"; break;
+                    case 4: ext = ".gif"; break;
+                    case 5: ext = ".tif"; break;
+                    case 6: ext = ".ico"; break;
                 }
                 string baseName = Path.GetFileNameWithoutExtension(file);
                 string target = Path.Combine(o.Out, baseName + ext);

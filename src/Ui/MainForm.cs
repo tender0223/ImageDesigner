@@ -23,7 +23,6 @@ namespace ImageDesigner
 
         private string _filePath;
         private bool _dirty;
-        private const int JpegQuality = 95;
 
         /// <summary>UI 冒烟测试专用：置为 true 后自动裁剪失败/丢弃确认不再弹窗（避免阻塞脚本化测试）。</summary>
         internal static bool SilentDialogsForTest = false;
@@ -731,10 +730,14 @@ namespace ImageDesigner
             int tol = AppSettings.GetInt("mpTol", 16);
             int dir = AppSettings.GetInt("mpDir", 0);
             int w = _canvas.Image.Width, h = _canvas.Image.Height;
+            string sepOff = AppSettings.Get("mpSepOff", "|");
+            if (sepOff.Length == 0) sepOff = "|";
+            string sepInner = AppSettings.Get("mpSepInner", ",");
+            if (sepInner.Length == 0) sepInner = ",";
             int count; Color bg; bool corner, trunc;
             string code = ColorQuery.BuildMultiPointCode(useLw, _canvas.Image, tol,
                 0, 0, w - 1, h - 1, "1.00", dir, 2000,
-                out count, out bg, out corner, out trunc);
+                out count, out bg, out corner, out trunc, sepOff, sepInner);
             _lastQuickCode = code;
             if (count < 2)
             {
@@ -1167,27 +1170,35 @@ namespace ImageDesigner
         private void SaveImageAs()
         {
             if (_canvas.Image == null) { _lblMsg.Text = "尚未打开图像"; return; }
-            using (SaveFileDialog dlg = new SaveFileDialog())
+            string dir = _filePath != null ? Path.GetDirectoryName(_filePath) : AppSettings.Get("saveDir", "");
+            if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir))
+                dir = AppSettings.Get("lastDir", "");
+            if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir))
+                dir = Environment.GetFolderPath(Environment.SpecialFolder.MyPictures);
+            string baseName = _filePath != null ? Path.GetFileName(_filePath) : "未命名.png";
+            using (SaveImageDialog dlg = new SaveImageDialog(baseName, dir, AppSettings.GetInt("jpegQuality", 95)))
             {
-                dlg.Title = "保存图片";
-                dlg.Filter = "PNG|*.png|JPEG|*.jpg;*.jpeg|BMP|*.bmp";
-                string lastDir = AppSettings.Get("lastDir", "");
-                if (lastDir.Length > 0 && Directory.Exists(lastDir)) dlg.InitialDirectory = lastDir;
-                dlg.FileName = _filePath == null ? "未命名.png" : Path.GetFileName(_filePath);
                 if (dlg.ShowDialog(this) != DialogResult.OK) return;
-                _filePath = dlg.FileName;
-                SaveTo(_filePath);
+                _filePath = dlg.SavedPath;
+                AppSettings.Set("saveDir", Path.GetDirectoryName(dlg.SavedPath));
+                SaveTo(_filePath, dlg.Quality);
             }
         }
 
         internal void SaveTo(string path)
         {
+            SaveTo(path, AppSettings.GetInt("jpegQuality", 95));
+        }
+
+        internal void SaveTo(string path, int jpegQuality)
+        {
             try
             {
                 bool flattened;
-                ImageOps.SaveBitmap(_canvas.Image, path, JpegQuality, out flattened);
+                ImageOps.SaveBitmap(_canvas.Image, path, jpegQuality, out flattened);
                 _dirty = false;
                 UpdateTitle();
+                string fmtName = Path.GetExtension(path).ToUpperInvariant();
                 _lblMsg.Text = "已保存: " + path + (flattened ? "（JPG 不支持透明，已合成白底）" : "");
             }
             catch (Exception ex)

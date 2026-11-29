@@ -370,7 +370,36 @@ namespace ImageDesigner
                 t("四角不一致 → 拒绝", !ColorMath.TryDetectCornerBackground(b, 0, out bg));
             }
 
-            // ---- 全图颜色查询（含重复/排除背景/lwts 与 dm 格式） ----
+            // ---- 保存格式扩展（GIF/TIFF/ICO） ----
+            using (Bitmap b = New(16, 16, Color.White))
+            {
+                b.SetPixel(2, 2, Color.Red);
+                string pIco = Path.Combine(Path.GetTempPath(), "id_fmt_" + Guid.NewGuid().ToString("N") + ".ico");
+                string pGif = Path.Combine(Path.GetTempPath(), "id_fmt_" + Guid.NewGuid().ToString("N") + ".gif");
+                string pTif = Path.Combine(Path.GetTempPath(), "id_fmt_" + Guid.NewGuid().ToString("N") + ".tif");
+                try
+                {
+                    bool flat;
+                    ImageOps.SaveBitmap(b, pIco, 95, out flat);
+                    ImageOps.SaveBitmap(b, pGif, 95, out flat);
+                    ImageOps.SaveBitmap(b, pTif, 95, out flat);
+                    t("ICO/GIF/TIFF 保存", File.Exists(pIco) && new FileInfo(pIco).Length > 0
+                        && File.Exists(pGif) && File.Exists(pTif));
+                    using (Bitmap back = ImageOps.LoadStandard(pGif))
+                        t("GIF 保存往返尺寸", back.Width == 16 && back.Height == 16);
+                    // ICO 头校验：保留字段 0 + 类型 1 + 7 帧
+                    byte[] ico = File.ReadAllBytes(pIco);
+                    t("ICO 容器头校验", ico[0] == 0 && ico[1] == 0 && ico[2] == 1 && ico[3] == 0
+                        && ico[4] == 7 && ico[5] == 0);
+                }
+                finally
+                {
+                    try { File.Delete(pIco); } catch { }
+                    try { File.Delete(pGif); } catch { }
+                    try { File.Delete(pTif); } catch { }
+                }
+            }
+
             using (Bitmap b = New(4, 4, Color.White))
             {
                 b.SetPixel(1, 1, Color.Red);
@@ -388,6 +417,13 @@ namespace ImageDesigner
                 string dm = ColorQuery.BuildAllColorsCode(false, b, 0, 0, 0, 3, 3, "1.00", 0, 2000,
                     out count, out bg, out corner, out trunc);
                 t("全图颜色查询 dm.FindColor", dm.Contains("dm.FindColor(") && dm.Contains("FF0000|FF0000|0000FF"));
+                // 自定义分隔符
+                string mpSep = ColorQuery.BuildMultiPointCode(true, b, 0, 0, 0, 3, 3, "1.00", 0, 2000,
+                    out count, out bg, out corner, out trunc, "@@", "--");
+                t("多点找色 自定义分隔符", mpSep.Contains("1--0--FF0000") && mpSep.Contains("@@"));
+                string acSep = ColorQuery.BuildAllColorsCode(true, b, 0, 0, 0, 3, 3, "1.00", 0, 2000,
+                    out count, out bg, out corner, out trunc, "@@");
+                t("全图颜色查询 自定义分隔符", acSep.Contains("FF0000@@FF0000@@0000FF"));
             }
 
             Console.WriteLine(_fails == 0 ? "全部通过" : ("存在失败项: " + _fails));

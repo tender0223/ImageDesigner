@@ -37,6 +37,7 @@ namespace ImageDesigner
         private Label _lblBg, _lblSummary;
         private Button _btnAddHover, _btnAdd, _btnRemove, _btnClear, _btnRefresh, _btnCopyAll, _btnCopyOne, _btnClose;
         private Button _btnRandPts, _btnRandColors, _btnDmGen, _btnLwGen, _btnCopyWith, _btnCopyPure;
+        private TextBox _txtSepOff, _txtSepInner, _txtSepColor;
         private bool _lastCopyWithComments = true;
         private bool _rangeInitialized;
         private Color _bg = Color.Empty;
@@ -62,7 +63,7 @@ namespace ImageDesigner
         {
             _owner = owner;
             Text = "多点找色 / 取色分析";
-            ClientSize = new Size(760, 700);
+            ClientSize = new Size(760, 730);
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
             MinimizeBox = false;
@@ -221,6 +222,31 @@ namespace ImageDesigner
             _btnLwGen.Location = new Point(630, 312);
             _btnLwGen.Click += delegate { GenerateLw(); };
 
+            // 分隔符自定义（dm/乐玩通用，持久化）
+            Label lsep = new Label();
+            lsep.Text = "分隔符:"; lsep.AutoSize = true; lsep.Location = new Point(14, 382);
+            Label lsep2 = new Label();
+            lsep2.Text = "点间"; lsep2.AutoSize = true; lsep2.Location = new Point(80, 382);
+            _txtSepOff = new TextBox();
+            _txtSepOff.Location = new Point(112, 378); _txtSepOff.Width = 34; _txtSepOff.MaxLength = 3;
+            _txtSepOff.Text = AppSettings.Get("mpSepOff", "|");
+            Label lsep3 = new Label();
+            lsep3.Text = "项内"; lsep3.AutoSize = true; lsep3.Location = new Point(156, 382);
+            _txtSepInner = new TextBox();
+            _txtSepInner.Location = new Point(188, 378); _txtSepInner.Width = 34; _txtSepInner.MaxLength = 3;
+            _txtSepInner.Text = AppSettings.Get("mpSepInner", ",");
+            Label lsep4 = new Label();
+            lsep4.Text = "多色"; lsep4.AutoSize = true; lsep4.Location = new Point(232, 382);
+            _txtSepColor = new TextBox();
+            _txtSepColor.Location = new Point(264, 378); _txtSepColor.Width = 34; _txtSepColor.MaxLength = 3;
+            _txtSepColor.Text = AppSettings.Get("mpSepColor", "|");
+            Label lsep5 = new Label();
+            lsep5.Text = "dm/乐玩通用，留空恢复默认"; lsep5.AutoSize = true;
+            lsep5.Location = new Point(308, 382); lsep5.ForeColor = Color.Gray;
+            Controls.Add(lsep); Controls.Add(lsep2); Controls.Add(_txtSepOff);
+            Controls.Add(lsep3); Controls.Add(_txtSepInner);
+            Controls.Add(lsep4); Controls.Add(_txtSepColor); Controls.Add(lsep5);
+
             Label ld4 = new Label();
             ld4.Text = "范围 x1:"; ld4.AutoSize = true; ld4.Location = new Point(14, 350);
             _numX1 = new NumericUpDown(); _numX1.Minimum = 0; _numX1.Maximum = 99999;
@@ -265,7 +291,7 @@ namespace ImageDesigner
             _txtDm.ScrollBars = ScrollBars.Vertical;
             _txtDm.BackColor = Color.FromArgb(250, 250, 244);
             _txtDm.Font = new Font("Consolas", 9f);
-            _txtDm.Location = new Point(14, 380);
+            _txtDm.Location = new Point(14, 410);
             _txtDm.Size = new Size(732, 110);
 
             _txtResult = new TextBox();
@@ -274,24 +300,24 @@ namespace ImageDesigner
             _txtResult.ScrollBars = ScrollBars.Vertical;
             _txtResult.BackColor = Color.White;
             _txtResult.Font = new Font("Consolas", 9f);
-            _txtResult.Location = new Point(14, 498);
+            _txtResult.Location = new Point(14, 528);
             _txtResult.Size = new Size(732, 158);
 
             _lblSummary = new Label();
             _lblSummary.AutoSize = true;
-            _lblSummary.Location = new Point(14, 664);
+            _lblSummary.Location = new Point(14, 694);
             _lblSummary.Text = "尚未添加点位";
 
             _btnCopyOne = new Button();
             _btnCopyOne.Text = "复制选中点位";
             _btnCopyOne.Size = new Size(110, 28);
-            _btnCopyOne.Location = new Point(424, 660);
+            _btnCopyOne.Location = new Point(424, 690);
             _btnCopyOne.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
             _btnCopyOne.Click += delegate { CopyOne(); };
             _btnCopyAll = new Button();
             _btnCopyAll.Text = "复制结果文本";
             _btnCopyAll.Size = new Size(110, 28);
-            _btnCopyAll.Location = new Point(542, 660);
+            _btnCopyAll.Location = new Point(542, 690);
             _btnCopyAll.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
             _btnCopyAll.Click += delegate
             {
@@ -300,7 +326,7 @@ namespace ImageDesigner
             _btnClose = new Button();
             _btnClose.Text = "关闭";
             _btnClose.Size = new Size(70, 28);
-            _btnClose.Location = new Point(660, 660);
+            _btnClose.Location = new Point(660, 690);
             _btnClose.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
             _btnClose.Click += delegate { Close(); };
 
@@ -326,6 +352,10 @@ namespace ImageDesigner
             CancelButton = _btnClose;
         }
 
+        private string SepOff() { string s = _txtSepOff.Text; return string.IsNullOrEmpty(s) ? "|" : s; }
+        private string SepInner() { string s = _txtSepInner.Text; return string.IsNullOrEmpty(s) ? "," : s; }
+        private string SepColor() { string s = _txtSepColor.Text; return string.IsNullOrEmpty(s) ? "|" : s; }
+
         /// <summary>界面关闭时自动持久化全部可配置项，下次打开自动恢复。</summary>
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
@@ -340,6 +370,9 @@ namespace ImageDesigner
             AppSettings.SetInt("mpCopyFmt", _lastCopyWithComments ? 1 : 0);
             AppSettings.SetInt("mpRandPts", (int)_numRandPts.Value);
             AppSettings.SetInt("mpRandColors", (int)_numRandColors.Value);
+            AppSettings.Set("mpSepOff", SepOff());
+            AppSettings.Set("mpSepInner", SepInner());
+            AppSettings.Set("mpSepColor", SepColor());
         }
 
         private void SetMsg(string s)
@@ -546,11 +579,11 @@ namespace ImageDesigner
                 StringBuilder offs = new StringBuilder();
                 for (int i = 1; i < inPts.Count; i++)
                 {
-                    if (i > 1) offs.Append('|');
+                    if (i > 1) offs.Append(SepOff());
                     offs.Append((inPts[i].X - anchor.X).ToString(CultureInfo.InvariantCulture));
-                    offs.Append(',');
+                    offs.Append(SepInner());
                     offs.Append((inPts[i].Y - anchor.Y).ToString(CultureInfo.InvariantCulture));
-                    offs.Append(',');
+                    offs.Append(SepInner());
                     offs.Append(DmColor(inCols[i]));
                 }
                 sb.AppendLine(string.Format("dm_ret = dm.FindMultiColor({0}, {1}, {2}, {3}, \"{4}\", \"{5}\", \"{6}\", {7}, intX, intY)",
@@ -565,7 +598,7 @@ namespace ImageDesigner
                 List<string> colors = new List<string>();
                 foreach (Color c in inCols) colors.Add(DmColor(c));
                 sb.AppendLine(string.Format("dm_ret = dm.FindColor({0}, {1}, {2}, {3}, \"{4}\", \"{5}\", {6}, intX, intY)",
-                    x1, y1, x2, y2, string.Join("|", colors.ToArray()), sim, dir));
+                    x1, y1, x2, y2, string.Join(SepColor(), colors.ToArray()), sim, dir));
                 sb.AppendLine("If intX >= 0 And intY >= 0 Then");
                 sb.AppendLine("    ' 命中颜色位置: intX, intY（按方向取第一个命中的颜色）");
                 sb.AppendLine("End If");
@@ -624,11 +657,11 @@ namespace ImageDesigner
                 StringBuilder offs = new StringBuilder();
                 for (int i = 1; i < inPts.Count; i++)
                 {
-                    if (i > 1) offs.Append('|');
+                    if (i > 1) offs.Append(SepOff());
                     offs.Append((inPts[i].X - anchor.X).ToString(CultureInfo.InvariantCulture));
-                    offs.Append(',');
+                    offs.Append(SepInner());
                     offs.Append((inPts[i].Y - anchor.Y).ToString(CultureInfo.InvariantCulture));
-                    offs.Append(',');
+                    offs.Append(SepInner());
                     offs.Append(DmColor(inCols[i]));
                 }
                 sb.AppendLine("lwts.图色_找色多点 （" + x1 + ", " + y1 + ", " + x2 + ", " + y2 + ", “" +
@@ -640,7 +673,7 @@ namespace ImageDesigner
                 List<string> colors = new List<string>();
                 foreach (Color c in inCols) colors.Add(DmColor(c));
                 sb.AppendLine("lwts.图色_找色 （" + x1 + ", " + y1 + ", " + x2 + ", " + y2 + ", “" +
-                    string.Join("|", colors.ToArray()) + "”, " + sim + ", " + dir + ", 命中x, 命中y）");
+                    string.Join(SepColor(), colors.ToArray()) + "”, " + sim + ", " + dir + ", 命中x, 命中y）");
                 sb.AppendLine("' 命中时 命中x/命中y 为首个命中坐标；未命中时为 -1");
             }
 
@@ -687,7 +720,7 @@ namespace ImageDesigner
             string code = ColorQuery.BuildAllColorsCode(useLw, img, (int)_numTol.Value,
                 (int)_numX1.Value, (int)_numY1.Value, (int)_numX2.Value, (int)_numY2.Value,
                 _numSim.Value.ToString("0.00", CultureInfo.InvariantCulture), (int)_numDir.Value, 2000,
-                out count, out bg, out corner, out trunc);
+                out count, out bg, out corner, out trunc, SepColor());
             _txtDm.Text = code;
             CopyCode(_lastCopyWithComments);
             SetMsg((useLw ? "乐玩" : "大漠") + "全图颜色查询完成：非背景色像素 " + count + " 个（含重复）已生成代码并复制");

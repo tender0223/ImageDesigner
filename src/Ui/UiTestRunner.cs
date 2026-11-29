@@ -506,7 +506,26 @@ namespace ImageDesigner
                 using (Bitmap shot = form.CaptureRegionForTest(new Rectangle(10, 10, 120, 90)))
                     T("屏幕截图区域截取", shot != null && shot.Width == 120 && shot.Height == 90);
 
-                // ---- 其他对话框 ----
+                // ---- 保存格式选择（GIF/TIFF/ICO + 保存对话框路径/质量） ----
+                using (Bitmap fmtBmp = NewImage(16, 16, Color.White))
+                {
+                    fmtBmp.SetPixel(3, 3, Color.Red);
+                    string pIco = Path.Combine(_workDir, "fmt.ico");
+                    string pGif = Path.Combine(_workDir, "fmt.gif");
+                    string pTif = Path.Combine(_workDir, "fmt.tif");
+                    bool flat;
+                    ImageOps.SaveBitmap(fmtBmp, pIco, 95, out flat);
+                    ImageOps.SaveBitmap(fmtBmp, pGif, 95, out flat);
+                    ImageOps.SaveBitmap(fmtBmp, pTif, 95, out flat);
+                    T("ICO/GIF/TIFF 保存", File.Exists(pIco) && File.Exists(pGif) && File.Exists(pTif));
+                }
+                using (SaveImageDialog sd = new SaveImageDialog("演示.png", _workDir, 95))
+                {
+                    T("保存对话框默认格式跟随扩展名", sd.ComputePath().EndsWith("演示.png"));
+                    sd.SelectFormatIndex(5);
+                    T("保存对话框格式切换(ICO 路径)", sd.ComputePath().EndsWith("演示.ico"));
+                    T("保存对话框 JPG 质量参数", sd.Quality == 95);
+                }
                 using (HotkeySettingsDialog hd = new HotkeySettingsDialog())
                 {
                     hd.StartPosition = FormStartPosition.Manual;

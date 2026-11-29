@@ -38,7 +38,8 @@ namespace ImageDesigner
         /// </summary>
         public static string BuildMultiPointCode(bool useLw, Bitmap img, int tol,
             int x1, int y1, int x2, int y2, string sim, int dir, int maxColors,
-            out int entryCount, out Color bg, out bool bgIsCorner, out bool truncated)
+            out int entryCount, out Color bg, out bool bgIsCorner, out bool truncated,
+            string sepOffset = "|", string sepInner = ",")
         {
             truncated = false;
             bgIsCorner = ColorMath.TryDetectCornerBackground(img, tol, out bg);
@@ -66,11 +67,11 @@ namespace ImageDesigner
                     }
                     else
                     {
-                        if (entries > 1) offs.Append('|');
+                        if (entries > 1) offs.Append(sepOffset);
                         offs.Append((x - anchor.X).ToString(CultureInfo.InvariantCulture));
-                        offs.Append(',');
+                        offs.Append(sepInner);
                         offs.Append((y - anchor.Y).ToString(CultureInfo.InvariantCulture));
-                        offs.Append(',');
+                        offs.Append(sepInner);
                         offs.Append(DmColor(c));
                     }
                     entries++;
@@ -125,7 +126,8 @@ namespace ImageDesigner
         /// <param name="truncated">是否因超出上限截断</param>
         public static string BuildAllColorsCode(bool useLw, Bitmap img, int tol,
             int x1, int y1, int x2, int y2, string sim, int dir, int maxColors,
-            out int colorCount, out Color bg, out bool bgIsCorner, out bool truncated)
+            out int colorCount, out Color bg, out bool bgIsCorner, out bool truncated,
+            string sepColor = "|")
         {
             truncated = false;
             bgIsCorner = ColorMath.TryDetectCornerBackground(img, tol, out bg);
@@ -162,14 +164,14 @@ namespace ImageDesigner
             if (useLw)
             {
                 sb.AppendLine("lwts.图色_找色 （" + x1 + ", " + y1 + ", " + x2 + ", " + y2 + ", “" +
-                    string.Join("|", colors.ToArray()) + "”, " + sim + ", " + dir + ", 命中x, 命中y）");
+                    string.Join(sepColor, colors.ToArray()) + "”, " + sim + ", " + dir + ", 命中x, 命中y）");
                 sb.AppendLine("' 命中时 命中x/命中y 为首个命中坐标；未命中时为 -1");
             }
             else
             {
                 sb.AppendLine("Dim intX, intY");
                 sb.AppendLine("dm_ret = dm.FindColor(" + x1 + ", " + y1 + ", " + x2 + ", " + y2 + ", \"" +
-                    string.Join("|", colors.ToArray()) + "\", \"" + sim + "\", " + dir + ", intX, intY)");
+                    string.Join(sepColor, colors.ToArray()) + "\", \"" + sim + "\", " + dir + ", intX, intY)");
                 sb.AppendLine("If intX >= 0 And intY >= 0 Then");
                 sb.AppendLine("    ' 命中位置: intX, intY");
                 sb.AppendLine("End If");

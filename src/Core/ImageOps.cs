@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -392,6 +393,7 @@ namespace ImageDesigner
             if (e == ".bmp") return ImageFormat.Bmp;
             if (e == ".gif") return ImageFormat.Gif;
             if (e == ".tif" || e == ".tiff") return ImageFormat.Tiff;
+            if (e == ".ico") return ImageFormat.Icon;
             return ImageFormat.Png;
         }
 
@@ -448,7 +450,12 @@ namespace ImageDesigner
             string tmp = path + ".~tmp";
             try
             {
-                if (fmt == ImageFormat.Jpeg)
+                if (fmt == ImageFormat.Icon)
+                {
+                    // ICO 无 GDI+ 编码器：自建多帧图标容器（16~256 共 7 帧）
+                    File.WriteAllBytes(tmp, BuildIcoBytes(bmp));
+                }
+                else if (fmt == ImageFormat.Jpeg)
                 {
                     ImageCodecInfo codec = CodecFor(fmt);
                     using (EncoderParameters ep = new EncoderParameters(1))
@@ -490,6 +497,111 @@ namespace ImageDesigner
             {
                 if (flatten) toSave.Dispose();
                 try { if (File.Exists(tmp)) File.Delete(tmp); } catch { }
+            }
+        }
+
+        // ---------- ICO 多帧图标保存 ----------
+
+        private static readonly int[] IcoFrameSizes = { 16, 24, 32, 48, 64, 128, 256 };
+
+        /// <summary>把任意位图编码为多帧 ICO 容器（≤64px 用 32bpp DIB，≥128px 用 PNG 项）。</summary>
+        public static byte[] BuildIcoBytes(Bitmap src)
+        {
+            List<int> dims = new List<int>();
+            List<byte[]> blobs = new List<byte[]>();
+            foreach (int s in IcoFrameSizes)
+            {
+                using (Bitmap frame = ScaleBitmap(src, s))
+                {
+                    dims.Add(s);
+                    blobs.Add(s >= 128 ? PngBytes(frame) : DibBytes(frame));
+                }
+            }
+            using (MemoryStream ms = new MemoryStream())
+            using (BinaryWriter bw = new BinaryWriter(ms))
+            {
+                bw.Write((short)0); // reserved
+                bw.Write((short)1); // type = icon
+                bw.Write((short)dims.Count);
+                int offset = 6 + 16 * dims.Count;
+                for (int i = 0; i < dims.Count; i++)
+                {
+                    int s = dims[i];
+                    bw.Write((byte)(s >= 256 ? 0 : s));
+                    bw.Write((byte)(s >= 256 ? 0 : s));
+                    bw.Write((byte)0);
+                    bw.Write((byte)0);
+                    bw.Write((short)1);
+                    bw.Write((short)32);
+                    bw.Write(blobs[i].Length);
+                    bw.Write(offset);
+                    offset += blobs[i].Length;
+                }
+                for (int i = 0; i < dims.Count; i++) bw.Write(blobs[i]);
+                return ms.ToArray();
+            }
+        }
+
+        private static Bitmap ScaleBitmap(Bitmap src, int size)
+        {
+            Bitmap b = new Bitmap(size, size, PixelFormat.Format32bppArgb);
+            using (Graphics g = Graphics.FromImage(b))
+            {
+                g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                g.DrawImage(src, 0, 0, size, size);
+            }
+            return b;
+        }
+
+        private static byte[] PngBytes(Bitmap b)
+        {
+            using (MemoryStream ms = new MemoryStream())
+            {
+                b.Save(ms, ImageFormat.Png);
+                return ms.ToArray();
+            }
+        }
+
+        /// <summary>编码为 ICO 内部的 32bpp DIB（BITMAPINFOHEADER + 自底向上 BGRA + AND 掩码）。</summary>
+        private static byte[] DibBytes(Bitmap b)
+        {
+            int w = b.Width, h = b.Height;
+            byte[] xor = new byte[w * h * 4];
+            for (int y = 0; y < h; y++)
+            {
+                int srcY = h - 1 - y;
+                for (int x = 0; x < w; x++)
+                {
+                    Color c = b.GetPixel(x, srcY);
+                    int i = (y * w + x) * 4;
+                    xor[i] = c.B; xor[i + 1] = c.G; xor[i + 2] = c.R; xor[i + 3] = c.A;
+                }
+            }
+            int rowBytes = ((w + 31) / 32) * 4;
+            byte[] and = new byte[rowBytes * h];
+            for (int y = 0; y < h; y++)
+            {
+                int srcY = h - 1 - y;
+                for (int x = 0; x < w; x++)
+                {
+                    if (b.GetPixel(x, srcY).A == 0)
+                        and[y * rowBytes + x / 8] |= (byte)(0x80 >> (x % 8));
+                }
+            }
+            using (MemoryStream ms = new MemoryStream())
+            using (BinaryWriter bw = new BinaryWriter(ms))
+            {
+                bw.Write(40);
+                bw.Write(w);
+                bw.Write(h * 2);
+                bw.Write((short)1);
+                bw.Write((short)32);
+                bw.Write(0);
+                bw.Write(xor.Length + and.Length);
+                bw.Write(0); bw.Write(0); bw.Write(0);
+                bw.Write(xor);
+                bw.Write(and);
+                return ms.ToArray();
             }
         }
 
