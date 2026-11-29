@@ -229,12 +229,12 @@ namespace ImageDesigner
             lsep2.Text = "点间"; lsep2.AutoSize = true; lsep2.Location = new Point(80, 382);
             _txtSepOff = new TextBox();
             _txtSepOff.Location = new Point(112, 378); _txtSepOff.Width = 34; _txtSepOff.MaxLength = 3;
-            _txtSepOff.Text = AppSettings.Get("mpSepOff", "|");
+            _txtSepOff.Text = AppSettings.Get("mpSepOff", ",");
             Label lsep3 = new Label();
             lsep3.Text = "项内"; lsep3.AutoSize = true; lsep3.Location = new Point(156, 382);
             _txtSepInner = new TextBox();
             _txtSepInner.Location = new Point(188, 378); _txtSepInner.Width = 34; _txtSepInner.MaxLength = 3;
-            _txtSepInner.Text = AppSettings.Get("mpSepInner", ",");
+            _txtSepInner.Text = AppSettings.Get("mpSepInner", "|");
             Label lsep4 = new Label();
             lsep4.Text = "多色"; lsep4.AutoSize = true; lsep4.Location = new Point(232, 382);
             _txtSepColor = new TextBox();
@@ -352,8 +352,8 @@ namespace ImageDesigner
             CancelButton = _btnClose;
         }
 
-        private string SepOff() { string s = _txtSepOff.Text; return string.IsNullOrEmpty(s) ? "|" : s; }
-        private string SepInner() { string s = _txtSepInner.Text; return string.IsNullOrEmpty(s) ? "," : s; }
+        private string SepOff() { string s = _txtSepOff.Text; return string.IsNullOrEmpty(s) ? "," : s; }
+        private string SepInner() { string s = _txtSepInner.Text; return string.IsNullOrEmpty(s) ? "|" : s; }
         private string SepColor() { string s = _txtSepColor.Text; return string.IsNullOrEmpty(s) ? "|" : s; }
 
         /// <summary>界面关闭时自动持久化全部可配置项，下次打开自动恢复。</summary>
@@ -509,10 +509,10 @@ namespace ImageDesigner
             return -1;
         }
 
-        /// <summary>dm 颜色串：RRGGBB（无 #）。</summary>
+        /// <summary>dm 颜色串：rrggbb（无 #，小写）。</summary>
         private static string DmColor(Color c)
         {
-            return string.Format(CultureInfo.InvariantCulture, "{0:X2}{1:X2}{2:X2}", c.R, c.G, c.B);
+            return string.Format(CultureInfo.InvariantCulture, "{0:x2}{1:x2}{2:x2}", c.R, c.G, c.B);
         }
 
         /// <summary>收集图内的“目标”点位：排除越界点与背景色点位（用于找色代码生成）。</summary>
@@ -623,6 +623,7 @@ namespace ImageDesigner
 
             int tol = (int)_numTol.Value;
             string sim = _numSim.Value.ToString("0.00", CultureInfo.InvariantCulture);
+            string simLw = _numSim.Value.ToString("0.##", CultureInfo.InvariantCulture);
             int dir = (int)_numDir.Value;
             int x1 = (int)_numX1.Value, y1 = (int)_numY1.Value;
             int x2 = (int)_numX2.Value, y2 = (int)_numY2.Value;
@@ -640,7 +641,7 @@ namespace ImageDesigner
             }
 
             StringBuilder sb = new StringBuilder();
-            sb.AppendLine("' 乐玩多点找色代码（易语言/乐玩插件 图色分类）— 由 ImageDesigner 生成");
+            sb.AppendLine("' 乐玩多点找色代码（lwts.图色_找色多点）— 由 ImageDesigner 生成");
             sb.AppendLine("' 图像: " + img.Width + "x" + img.Height + "  范围: (" + x1 + "," + y1 + ")-(" + x2 + "," + y2 +
                 ")  相似度: " + sim + "  方向: " + dir);
             sb.AppendLine("' 目标点位: " + inPts.Count + " 个（已排除背景色点位 " + excludedBg + " 个）");
@@ -665,16 +666,14 @@ namespace ImageDesigner
                     offs.Append(DmColor(inCols[i]));
                 }
                 sb.AppendLine("lwts.图色_找色多点 （" + x1 + ", " + y1 + ", " + x2 + ", " + y2 + ", “" +
-                    DmColor(inCols[0]) + "”, “" + offs.ToString() + "”, " + sim + ", " + dir + ", 命中x, 命中y）");
-                sb.AppendLine("' 命中时 命中x/命中y 为主色坐标；未命中时为 -1");
+                    DmColor(inCols[0]) + "”, “" + offs.ToString() + "”, " + simLw + "）");
             }
             else
             {
                 List<string> colors = new List<string>();
                 foreach (Color c in inCols) colors.Add(DmColor(c));
                 sb.AppendLine("lwts.图色_找色 （" + x1 + ", " + y1 + ", " + x2 + ", " + y2 + ", “" +
-                    string.Join(SepColor(), colors.ToArray()) + "”, " + sim + ", " + dir + ", 命中x, 命中y）");
-                sb.AppendLine("' 命中时 命中x/命中y 为首个命中坐标；未命中时为 -1");
+                    string.Join(SepColor(), colors.ToArray()) + "”, " + simLw + "）");
             }
 
             _txtDm.Text = sb.ToString();

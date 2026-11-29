@@ -13,10 +13,10 @@ namespace ImageDesigner
     /// </summary>
     public static class ColorQuery
     {
-        /// <summary>dm/乐玩 通用颜色串：RRGGBB（无 #）。</summary>
+        /// <summary>dm/乐玩 通用颜色串：rrggbb（无 #，小写）。</summary>
         public static string DmColor(Color c)
         {
-            return string.Format(CultureInfo.InvariantCulture, "{0:X2}{1:X2}{2:X2}", c.R, c.G, c.B);
+            return string.Format(CultureInfo.InvariantCulture, "{0:x2}{1:x2}{2:x2}", c.R, c.G, c.B);
         }
 
         /// <summary>剥离以 ' 开头的注释行（无注释版复制用）。</summary>
@@ -99,8 +99,7 @@ namespace ImageDesigner
             if (useLw)
             {
                 sb.AppendLine("lwts.图色_找色多点 （" + x1 + ", " + y1 + ", " + x2 + ", " + y2 + ", “" +
-                    DmColor(mainColor) + "”, “" + offs.ToString() + "”, " + sim + ", " + dir + ", 命中x, 命中y）");
-                sb.AppendLine("' 命中时 命中x/命中y 为主色坐标；未命中时为 -1");
+                    DmColor(mainColor) + "”, “" + offs.ToString() + "”, " + sim + "）");
             }
             else
             {

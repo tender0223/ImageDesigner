@@ -313,20 +313,20 @@ namespace ImageDesigner
                     numSimMp.Value = 1.00M;
                     mp.GenerateDm();
                     T("dm FindColor 代码生成(排除背景色)", mp.DmText.Contains("dm.FindColor(") && mp.DmText.Contains("\"1.00\"")
-                        && mp.DmText.Contains("042D6C") && !mp.DmText.Contains("FFFFFF"));
+                        && mp.DmText.Contains("042d6c") && !mp.DmText.Contains("ffffff"));
                     ComboBox cmbDm = (ComboBox)GetField(mp, "_cmbDmMode");
                     cmbDm.SelectedIndex = 1;
                     mp.GenerateDm();
-                    T("dm FindMultiColor 代码生成", mp.DmText.Contains("dm.FindMultiColor("));
+                    T("dm FindMultiColor 代码生成", mp.DmText.Contains("dm.FindMultiColor(") && mp.DmText.Contains("\"042d6c\""));
                     // 乐玩代码（易语言格式，lwts.图色_找色多点 / 图色_找色，无 xy 初始化行，含重复颜色）
                     mp.GenerateLw();
                     T("乐玩多点代码生成(易语言格式)", mp.DmText.Contains("lwts.图色_找色多点")
-                        && mp.DmText.Contains("（") && mp.DmText.Contains("“042D6C")
-                        && !mp.DmText.Contains("FFFFFF") && !mp.DmText.Contains("命中x ＝ 0"));
+                        && mp.DmText.Contains("（") && mp.DmText.Contains("“042d6c")
+                        && !mp.DmText.Contains("ffffff") && !mp.DmText.Contains("命中x ＝ 0"));
                     cmbDm.SelectedIndex = 0;
                     mp.GenerateLw();
                     T("乐玩任意色代码生成(含重复)", mp.DmText.Contains("lwts.图色_找色 （")
-                        && mp.DmText.Contains("042D6C|FF0000|000000"));
+                        && mp.DmText.Contains("042d6c|ff0000|000000"));
                     // 全图颜色查询加入点位（排除背景色）
                     mp.AllColorsToPoints();
                     Pump(80);
@@ -340,7 +340,7 @@ namespace ImageDesigner
                     T("背景识别为四角一致(imgA)", mp.ResultText.Contains("四角一致→默认背景色"));
                     mp.AddPoint(18, 18); // imgA 红块内 → 目标
                     mp.GenerateDm();
-                    T("dm 代码在四角一致图上排除背景", mp.DmText.Contains("FF0000") && !mp.DmText.Contains("FFFFFF"));
+                    T("dm 代码在四角一致图上排除背景", mp.DmText.Contains("ff0000") && !mp.DmText.Contains("ffffff"));
                     // 回到 imgD@24x
                     form.OpenImage(imgD);
                     form.ApplyZoomIndex(15, form.CenterAnchor());
@@ -374,20 +374,22 @@ namespace ImageDesigner
                     foreach (Form f in openForms) { if (f is ToastForm) { toastSeen = true; f.Close(); } }
                     T("工具栏乐玩取色→图色_找色多点(不弹窗/自动整图范围/Toast)", form.MultiPointDialog == null
                         && toastSeen
-                        && form.LastQuickCode.Contains("lwts.图色_找色多点 （0, 0, 22, 22, “042D6C”")
-                        && form.LastQuickCode.Contains("1,0,042D6C|2,0,042D6C")
+                        && form.LastQuickCode.Contains("lwts.图色_找色多点 （0, 0, 22, 22, “042d6c”")
+                        && form.LastQuickCode.Contains("1|0|042d6c,2|0|042d6c")
+                        && form.LastQuickCode.Contains(", 1）")
                         && form.StatusText.Contains("全图颜色查询")
-                        && !form.LastQuickCode.Contains("FFFFFF")
+                        && !form.LastQuickCode.Contains("ffffff")
                         && !form.LastQuickCode.Contains("命中x ＝ 0"));
+                    LogLine("  debug 乐玩代码前160字: " + form.LastQuickCode.Substring(0, Math.Min(160, form.LastQuickCode.Length)));
                     form.QuickRandomColor(false);
                     Pump(200);
                     openForms = new List<Form>();
                     foreach (Form f in Application.OpenForms) openForms.Add(f);
                     foreach (Form f in openForms) { if (f is ToastForm) f.Close(); }
                     T("工具栏大漠取色→dm.FindMultiColor(不弹窗/自动整图范围)", form.MultiPointDialog == null
-                        && form.LastQuickCode.Contains("dm.FindMultiColor(0, 0, 22, 22, \"042D6C\"")
-                        && form.LastQuickCode.Contains("1,0,042D6C|2,0,042D6C")
-                        && !form.LastQuickCode.Contains("FFFFFF"));
+                        && form.LastQuickCode.Contains("dm.FindMultiColor(0, 0, 22, 22, \"042d6c\"")
+                        && form.LastQuickCode.Contains("1|0|042d6c,2|0|042d6c")
+                        && !form.LastQuickCode.Contains("ffffff"));
                     LogHandles("多点找色后");
                 }
 

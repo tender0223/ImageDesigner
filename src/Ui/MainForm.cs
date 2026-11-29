@@ -730,13 +730,13 @@ namespace ImageDesigner
             int tol = AppSettings.GetInt("mpTol", 16);
             int dir = AppSettings.GetInt("mpDir", 0);
             int w = _canvas.Image.Width, h = _canvas.Image.Height;
-            string sepOff = AppSettings.Get("mpSepOff", "|");
-            if (sepOff.Length == 0) sepOff = "|";
-            string sepInner = AppSettings.Get("mpSepInner", ",");
-            if (sepInner.Length == 0) sepInner = ",";
+            string sepOff = AppSettings.Get("mpSepOff", ",");
+            if (sepOff.Length == 0) sepOff = ",";
+            string sepInner = AppSettings.Get("mpSepInner", "|");
+            if (sepInner.Length == 0) sepInner = "|";
             int count; Color bg; bool corner, trunc;
             string code = ColorQuery.BuildMultiPointCode(useLw, _canvas.Image, tol,
-                0, 0, w - 1, h - 1, "1.00", dir, 2000,
+                0, 0, w - 1, h - 1, "1", dir, 2000,
                 out count, out bg, out corner, out trunc, sepOff, sepInner);
             _lastQuickCode = code;
             if (count < 2)
@@ -754,7 +754,7 @@ namespace ImageDesigner
                 (ok ? "，已" + (withComments ? "有注释版" : "无注释版") + "复制" : "，复制失败（剪贴板被占用）");
             _lblMsg.Text = msg;
             Toast.Show(this, "复制成功 — " + engine + " 全图颜色查询" + (withComments ? "（有注释版）" : "（无注释版）"),
-                "非背景色像素: " + count + " 个（含重复）\r\n范围: (0,0)-(" + (w - 1) + "," + (h - 1) + ")  相似度 1.00\r\n" + code,
+                "非背景色像素: " + count + " 个（含重复）\r\n范围: (0,0)-(" + (w - 1) + "," + (h - 1) + ")  相似度 1\r\n" + code,
                 3200);
             if (_multiDlg != null && !_multiDlg.IsDisposed) _multiDlg.SetCodeText(code);
         }

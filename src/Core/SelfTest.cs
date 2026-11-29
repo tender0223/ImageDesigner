@@ -410,20 +410,20 @@ namespace ImageDesigner
                     out count, out bg, out corner, out trunc);
                 bool ok = count == 3 && !corner && !trunc && bg.R == 255 && bg.G == 255 && bg.B == 255
                     && code.Contains("lwts.图色_找色 （")
-                    && code.Contains("FF0000|FF0000|0000FF")
-                    && !code.Contains("FFFFFF")
+                    && code.Contains("ff0000|ff0000|0000ff")
+                    && !code.Contains("ffffff")
                     && !code.Contains("命中x ＝ 0");
                 t("全图颜色查询(含重复/排除背景/lwts)", ok);
                 string dm = ColorQuery.BuildAllColorsCode(false, b, 0, 0, 0, 3, 3, "1.00", 0, 2000,
                     out count, out bg, out corner, out trunc);
-                t("全图颜色查询 dm.FindColor", dm.Contains("dm.FindColor(") && dm.Contains("FF0000|FF0000|0000FF"));
+                t("全图颜色查询 dm.FindColor", dm.Contains("dm.FindColor(") && dm.Contains("ff0000|ff0000|0000ff"));
                 // 自定义分隔符
-                string mpSep = ColorQuery.BuildMultiPointCode(true, b, 0, 0, 0, 3, 3, "1.00", 0, 2000,
-                    out count, out bg, out corner, out trunc, "@@", "--");
-                t("多点找色 自定义分隔符", mpSep.Contains("1--0--FF0000") && mpSep.Contains("@@"));
+                string mpSep = ColorQuery.BuildMultiPointCode(true, b, 0, 0, 0, 3, 3, "1", 0, 2000,
+                    out count, out bg, out corner, out trunc, ",", "|");
+                t("多点找色 自定义分隔符", mpSep.Contains("1|0|ff0000,2|0|ff0000") && mpSep.Contains(", 1)"));
                 string acSep = ColorQuery.BuildAllColorsCode(true, b, 0, 0, 0, 3, 3, "1.00", 0, 2000,
-                    out count, out bg, out corner, out trunc, "@@");
-                t("全图颜色查询 自定义分隔符", acSep.Contains("FF0000@@FF0000@@0000FF"));
+                    out count, out bg, out corner, out trunc, ",");
+                t("全图颜色查询 自定义分隔符", acSep.Contains("ff0000,ff0000,0000ff"));
             }
 
             Console.WriteLine(_fails == 0 ? "全部通过" : ("存在失败项: " + _fails));
