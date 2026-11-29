@@ -1,0 +1,11 @@
+# 构建中间产物（源码可重新生成）
+tools/IconGen.exe
+
+# 测试输出（dist\ImageDesigner.exe --uitest 可重新生成）
+dist/uitest-shots/
+
+# IDE / 系统杂项
+.vs/
+*.user
+*.suo
+Thumbs.db
