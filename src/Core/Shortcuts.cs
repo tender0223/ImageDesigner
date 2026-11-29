@@ -9,7 +9,7 @@ namespace ImageDesigner
         Wand, RectSelect, Picker, Pencil, Bucket,
         WandGlobal, AutoCrop, MultiPoint,
         FitWindow, ZoomIn, ZoomOut,
-        CopySelCoords, SelectAll, ScreenCapture
+        CopySelCoords, SelectAll, ScreenCapture, InvertSelection
     }
 
     /// <summary>
@@ -30,7 +30,8 @@ namespace ImageDesigner
                 HotkeyAction.Pencil, HotkeyAction.Bucket,
                 HotkeyAction.WandGlobal, HotkeyAction.AutoCrop, HotkeyAction.MultiPoint,
                 HotkeyAction.FitWindow, HotkeyAction.ZoomIn, HotkeyAction.ZoomOut,
-                HotkeyAction.CopySelCoords, HotkeyAction.SelectAll, HotkeyAction.ScreenCapture
+                HotkeyAction.CopySelCoords, HotkeyAction.SelectAll, HotkeyAction.ScreenCapture,
+                HotkeyAction.InvertSelection
             };
         }
 
@@ -52,6 +53,7 @@ namespace ImageDesigner
                 case HotkeyAction.CopySelCoords: return "复制选区坐标";
                 case HotkeyAction.SelectAll: return "全选";
                 case HotkeyAction.ScreenCapture: return "屏幕截图";
+                case HotkeyAction.InvertSelection: return "选区反选";
                 default: return a.ToString();
             }
         }

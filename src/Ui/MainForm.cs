@@ -464,6 +464,7 @@ namespace ImageDesigner
             mEdit.DropDownItems.Add(MI("复制选区为图片", "Ctrl+C", delegate { CopySelection(); }));
             mEdit.DropDownItems.Add(MI("删除选区内容(变透明)", "Del", delegate { _canvas.DeleteSelectionContent(); }));
             mEdit.DropDownItems.Add(MI("裁剪到选区", "", delegate { CropToSelection(); }));
+            mEdit.DropDownItems.Add(MI("反选", "", delegate { _canvas.InvertSelection(); }));
             mEdit.DropDownItems.Add(new ToolStripSeparator());
             mEdit.DropDownItems.Add(MI("自动裁剪", "F8", delegate { DoAutoCrop(); }));
 
@@ -1440,6 +1441,7 @@ namespace ImageDesigner
                 case HotkeyAction.ZoomOut: ZoomStep(-1, CenterAnchor()); break;
                 case HotkeyAction.CopySelCoords: CopySelectionCoords(false); break;
                 case HotkeyAction.SelectAll: _canvas.SelectAll(); break;
+                case HotkeyAction.InvertSelection: _canvas.InvertSelection(); break;
                 case HotkeyAction.ScreenCapture: StartScreenCapture(); break;
             }
         }

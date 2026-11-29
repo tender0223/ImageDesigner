@@ -275,6 +275,67 @@ namespace ImageDesigner
                 && _maskBits[y * _image.Width + x];
         }
 
+        /// <summary>
+        /// 反选：矩形/魔棒选区取反（统一转为掩码选区）；无选区时等于全选。
+        /// </summary>
+        public void InvertSelection()
+        {
+            if (_image == null) return;
+            int w = _image.Width, h = _image.Height;
+            bool[] inverted = new bool[w * h];
+            if (_rectSel.HasValue)
+            {
+                Rectangle r = ImageOps.ClampRect(_rectSel.Value, w, h);
+                for (int y = 0; y < h; y++)
+                    for (int x = 0; x < w; x++)
+                        inverted[y * w + x] = !r.Contains(x, y);
+            }
+            else if (_maskBits != null)
+            {
+                for (int i = 0; i < w * h; i++) inverted[i] = !_maskBits[i];
+            }
+            else
+            {
+                for (int i = 0; i < w * h; i++) inverted[i] = true;
+            }
+
+            int minX = w, minY = h, maxX = -1, maxY = -1;
+            for (int y = 0; y < h; y++)
+            {
+                int row = y * w;
+                for (int x = 0; x < w; x++)
+                {
+                    if (inverted[row + x])
+                    {
+                        if (x < minX) minX = x;
+                        if (x > maxX) maxX = x;
+                        if (y < minY) minY = y;
+                        if (y > maxY) maxY = y;
+                    }
+                }
+            }
+
+            if (maxX < 0)
+            {
+                ClearSelection();
+                Action<string> sm0 = StatusMessage;
+                if (sm0 != null) sm0("反选后没有剩余像素，已取消选区");
+                return;
+            }
+
+            ClearMaskOnly();
+            _rectSel = null;
+            _antsTimer.Stop();
+            _maskBits = inverted;
+            _maskBounds = new Rectangle(minX, minY, maxX - minX + 1, maxY - minY + 1);
+            _antsTimer.Start();
+            Invalidate();
+            Action<string> sm = StatusMessage;
+            if (sm != null) sm("已反选：选中 " + _maskBounds.Width + "x" + _maskBounds.Height + " 区域");
+            Action h2 = SelectionChanged;
+            if (h2 != null) h2();
+        }
+
         public void DeleteSelectionContent()
         {
             if (_image == null) return;

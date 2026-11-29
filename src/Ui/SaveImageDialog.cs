@@ -15,8 +15,9 @@ namespace ImageDesigner
 
         private static readonly string[] Exts = { ".png", ".jpg", ".bmp", ".gif", ".tif", ".ico" };
 
-        private readonly string _dir;
+        private string _dir;
         private readonly TextBox _txtName;
+        private readonly Label _lblDir;
         private readonly ComboBox _cmbFmt;
         private readonly NumericUpDown _numQuality;
         private readonly Label _lblPath;
@@ -42,9 +43,30 @@ namespace ImageDesigner
 
             Label l1 = new Label();
             l1.Text = "保存到:"; l1.AutoSize = true; l1.Location = new Point(14, 18);
-            Label lDir = new Label();
-            lDir.Text = _dir; lDir.AutoSize = true; lDir.Location = new Point(80, 18);
-            lDir.ForeColor = Color.Gray;
+            _lblDir = new Label();
+            _lblDir.Text = _dir; _lblDir.AutoSize = false;
+            _lblDir.Location = new Point(80, 18); _lblDir.Size = new Size(388, 20);
+            _lblDir.AutoEllipsis = true;
+            _lblDir.ForeColor = Color.Gray;
+            Button btnBrowse = new Button();
+            btnBrowse.Text = "浏览...";
+            btnBrowse.Size = new Size(60, 24);
+            btnBrowse.Location = new Point(486, 14);
+            btnBrowse.Click += delegate
+            {
+                using (FolderBrowserDialog fb = new FolderBrowserDialog())
+                {
+                    fb.Description = "选择保存目录";
+                    if (Directory.Exists(_dir)) fb.SelectedPath = _dir;
+                    if (fb.ShowDialog(this) == DialogResult.OK)
+                    {
+                        _dir = fb.SelectedPath;
+                        _lblDir.Text = _dir;
+                        AppSettings.Set("saveDir", _dir);
+                        UpdatePath();
+                    }
+                }
+            };
 
             Label l2 = new Label();
             l2.Text = "文件名:"; l2.AutoSize = true; l2.Location = new Point(14, 52);
@@ -91,7 +113,7 @@ namespace ImageDesigner
             btnCancel.Location = new Point(452, 168);
             btnCancel.DialogResult = DialogResult.Cancel;
 
-            Controls.Add(l1); Controls.Add(lDir);
+            Controls.Add(l1); Controls.Add(_lblDir); Controls.Add(btnBrowse);
             Controls.Add(l2); Controls.Add(_txtName);
             Controls.Add(l3); Controls.Add(_cmbFmt);
             Controls.Add(l4); Controls.Add(_numQuality);
@@ -134,6 +156,14 @@ namespace ImageDesigner
             string baseName = ImageOps.SanitizeFileName(_txtName.Text.Trim());
             if (baseName.Length == 0) baseName = "未命名";
             return Path.Combine(_dir, baseName + ext);
+        }
+
+        /// <summary>测试/编程入口：切换保存目录。</summary>
+        internal void SetDir(string d)
+        {
+            _dir = d;
+            _lblDir.Text = d;
+            UpdatePath();
         }
 
         /// <summary>测试/编程入口：切换格式。</summary>

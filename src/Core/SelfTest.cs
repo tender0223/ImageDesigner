@@ -355,6 +355,42 @@ namespace ImageDesigner
                 t("CollectColorPositions 颜色与首现坐标", ok);
             }
 
+            // ---- 选区反选 ----
+            using (CanvasControl cv = new CanvasControl())
+            {
+                Bitmap img = New(20, 20, Color.White);
+                using (Graphics g = Graphics.FromImage(img))
+                {
+                    g.FillRectangle(Brushes.Red, 0, 0, 10, 20);
+                    g.FillRectangle(Brushes.Blue, 10, 0, 10, 20);
+                }
+                cv.Image = img;
+                SelectionMask m = ImageOps.FloodSelect(img, 0, 0, 0, true);
+                cv.SetMask(m);
+                cv.InvertSelection();
+                bool ok = cv.MaskAt(10, 5) && !cv.MaskAt(5, 5) && cv.Image.Width == 20;
+                img.Dispose();
+                t("选区反选（掩码取反）", ok);
+            }
+
+            // ---- 选区反选 ----
+            using (CanvasControl cv = new CanvasControl())
+            {
+                Bitmap imgInv = New(20, 20, Color.White);
+                using (Graphics g = Graphics.FromImage(imgInv))
+                {
+                    g.FillRectangle(Brushes.Red, 0, 0, 10, 20);
+                    g.FillRectangle(Brushes.Blue, 10, 0, 10, 20);
+                }
+                cv.Image = imgInv;
+                SelectionMask m = ImageOps.FloodSelect(imgInv, 0, 0, 0, true);
+                cv.SetMask(m);
+                cv.InvertSelection();
+                bool okInv = cv.MaskAt(10, 5) && !cv.MaskAt(5, 5) && cv.Image.Width == 20;
+                imgInv.Dispose();
+                t("选区反选（掩码取反）", okInv);
+            }
+
             // ---- 四角背景识别 ----
             using (Bitmap b = New(20, 20, Color.White))
             {

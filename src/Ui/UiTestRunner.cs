@@ -504,6 +504,39 @@ namespace ImageDesigner
                     rd.Close();
                 }
 
+                // ---- 选区反选 ----
+                form.OpenImage(imgD);
+                form.ApplyZoomIndex(15, form.CenterAnchor());
+                Pump(200);
+                form.SetTool(EditorTool.Wand);
+                ClickPixel(form, 18, 8, 24f); // 红行掩码 (14,8,9,1)
+                Pump(120);
+                form.Canvas.InvertSelection();
+                Pump(100);
+                T("反选:掩码含(0,0)", form.Canvas.MaskAt(0, 0));
+                T("反选:掩码含(5,5)", form.Canvas.MaskAt(5, 5));
+                T("反选:掩码含(22,22)", form.Canvas.MaskAt(22, 22));
+                T("反选:原选区(18,8)已排除", !form.Canvas.MaskAt(18, 8));
+                T("反选:原选区(14,8)已排除", !form.Canvas.MaskAt(14, 8));
+                if (!form.Canvas.MaskAt(0, 0))
+                {
+                    Rectangle? dbgR = form.Canvas.GetSelectionRectangle();
+                    LogLine("  debug 反选后选区=" + (dbgR.HasValue ? dbgR.Value.ToString() : "无")
+                        + " HasSelection=" + form.Canvas.HasSelection);
+                }
+                form.Canvas.ClearSelection();
+                // 落一笔使图像进入脏状态（供收尾断言）
+                form.SetTool(EditorTool.Pencil);
+                ClickPixel(form, 1, 1, 24f);
+                Pump(80);
+
+                // ---- 保存目录自选 ----
+                using (SaveImageDialog sd = new SaveImageDialog("目录测试.png", _workDir, 95))
+                {
+                    sd.SetDir(Path.Combine(_workDir, "子目录"));
+                    T("保存对话框自选目录", sd.ComputePath().StartsWith(Path.Combine(_workDir, "子目录")));
+                }
+
                 // ---- 屏幕截图核心 ----
                 using (Bitmap shot = form.CaptureRegionForTest(new Rectangle(10, 10, 120, 90)))
                     T("屏幕截图区域截取", shot != null && shot.Width == 120 && shot.Height == 90);
