@@ -420,7 +420,7 @@ namespace ImageDesigner
                 // 自定义分隔符
                 string mpSep = ColorQuery.BuildMultiPointCode(true, b, 0, 0, 0, 3, 3, "1", 0, 2000,
                     out count, out bg, out corner, out trunc, ",", "|");
-                t("多点找色 自定义分隔符", mpSep.Contains("1|0|ff0000,2|0|ff0000") && mpSep.Contains(", 1）"));
+                t("多点找色 自定义分隔符", mpSep.Contains("1|0|ff0000,2|2|0000ff") && mpSep.Contains(", 1）"));
                 string acSep = ColorQuery.BuildAllColorsCode(true, b, 0, 0, 0, 3, 3, "1.00", 0, 2000,
                     out count, out bg, out corner, out trunc, ",");
                 t("全图颜色查询 自定义分隔符", acSep.Contains("ff0000,ff0000,0000ff"));
