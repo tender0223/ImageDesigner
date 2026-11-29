@@ -177,5 +177,73 @@ namespace ImageDesigner
             }
             return sb.ToString();
         }
+
+        /// <summary>
+        /// 全图颜色查询（合并引擎版）：输出 主色 / 偏移色 / 相似度 三个参数，
+        /// 并附带 乐玩（lwts.图色_找色多点）与大漠（dm.FindMultiColor）调用；
+        /// 偏移色含重复颜色（按扫描顺序，排除背景色及其容差内近似色）。
+        /// </summary>
+        public static string BuildQueryCode(Bitmap img, int tol, int maxColors,
+            out int colorCount, out Color bg, out bool bgIsCorner, out bool truncated,
+            string sepOffset = ",", string sepInner = "|")
+        {
+            truncated = false;
+            bgIsCorner = ColorMath.TryDetectCornerBackground(img, tol, out bg);
+            if (!bgIsCorner) bg = ColorMath.DetectBackgroundColor(img);
+
+            byte[] buf = ImageOps.ToArgbBuffer(img);
+            int w = img.Width, h = img.Height;
+            Point anchor = Point.Empty;
+            Color mainColor = Color.Empty;
+            StringBuilder offs = new StringBuilder();
+            int entries = 0;
+            bool stop = false;
+            for (int y = 0; y < h && !stop; y++)
+            {
+                for (int x = 0; x < w; x++)
+                {
+                    int bi = (y * w + x) * 4;
+                    if (buf[bi + 3] != 255) continue;
+                    Color c = Color.FromArgb(255, buf[bi + 2], buf[bi + 1], buf[bi]);
+                    if (bg != Color.Empty && ColorMath.Chebyshev(c, bg) <= tol) continue;
+                    if (entries == 0)
+                    {
+                        anchor = new Point(x, y);
+                        mainColor = c;
+                    }
+                    else
+                    {
+                        if (entries > 1) offs.Append(sepOffset);
+                        offs.Append((x - anchor.X).ToString(CultureInfo.InvariantCulture));
+                        offs.Append(sepInner);
+                        offs.Append((y - anchor.Y).ToString(CultureInfo.InvariantCulture));
+                        offs.Append(sepInner);
+                        offs.Append(DmColor(c));
+                    }
+                    entries++;
+                    if (entries >= maxColors) { truncated = true; stop = true; break; }
+                }
+            }
+            colorCount = entries;
+
+            string main = entries > 0 ? DmColor(mainColor) : "";
+            StringBuilder sb = new StringBuilder();
+            sb.AppendLine("' 全图颜色查询 — 由 ImageDesigner 生成（三个参数：主色 / 偏移色 / 相似度）");
+            sb.AppendLine("' 图像: " + w + "x" + h + "  非背景色像素: " + entries + " 个（含重复，第一点为主色，其余为相对偏移）" +
+                (truncated ? "  [超出上限已截断]" : ""));
+            sb.AppendLine("主色 ＝ \"" + main + "\"");
+            sb.AppendLine("偏移色 ＝ \"" + offs.ToString() + "\"");
+            sb.AppendLine("相似度 ＝ 1");
+            sb.AppendLine("");
+            sb.AppendLine("' 乐玩（图色_找色多点）");
+            sb.AppendLine("lwts.图色_找色多点 （0, 0, " + (w - 1) + ", " + (h - 1) + ", 主色, 偏移色, 相似度）");
+            sb.AppendLine("");
+            sb.AppendLine("' 大漠（FindMultiColor）");
+            sb.AppendLine("dm_ret = dm.FindMultiColor(0, 0, " + (w - 1) + ", " + (h - 1) + ", 主色, 偏移色, 相似度, 0, intX, intY)");
+            sb.AppendLine("If intX >= 0 And intY >= 0 Then");
+            sb.AppendLine("    ' 主色命中位置: intX, intY");
+            sb.AppendLine("End If");
+            return sb.ToString();
+        }
     }
 }

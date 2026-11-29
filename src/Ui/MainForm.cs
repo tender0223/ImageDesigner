@@ -49,6 +49,9 @@ namespace ImageDesigner
         private TextBox _txtHex;
         private Label _lblToolHint;
 
+        // 选区工具栏显示
+        private ToolStripLabel _tbSelLabel;
+
         // 最近打开
         private readonly List<string> _recent = new List<string>();
         private ToolStripMenuItem _miRecent;
@@ -412,8 +415,12 @@ namespace ImageDesigner
             _toolbar.Items.Add(new ToolStripSeparator());
 
             _toolbar.Items.Add(TB("多点找色", "多点位取色/找色，输出 RGB/HSV/灰度与平均色", delegate { ShowMultiPointDialog(); }));
-            _toolbar.Items.Add(TB("乐玩取色", "一键(乐玩)：全图颜色查询→排除背景色→lwts.图色_找色 代码(相似度=1)→自动复制", delegate { QuickRandomColor(true); }));
-            _toolbar.Items.Add(TB("大漠取色", "一键(大漠)：全图颜色查询→排除背景色→dm.FindColor 代码(相似度=1)→自动复制", delegate { QuickRandomColor(false); }));
+            _toolbar.Items.Add(TB("取色", "一键：全图颜色查询(排除背景色)→主色/偏移色/相似度→乐玩+大漠代码→自动复制", delegate { QuickColorQuery(); }));
+            _toolbar.Items.Add(new ToolStripSeparator());
+            _tbSelLabel = new ToolStripLabel("选区: 无");
+            _toolbar.Items.Add(_tbSelLabel);
+            _toolbar.Items.Add(TB("反选", "选区反选（矩形/魔棒选区取反）", delegate { _canvas.InvertSelection(); }));
+            _toolbar.Items.Add(TB("取消选区", "取消当前选区（Esc 亦可）", delegate { _canvas.ClearSelection(); }));
             _toolbar.Items.Add(TB("截图", "屏幕截图：拖拽框选区域载入画布（左侧可配置是否隐藏主窗口）", delegate { StartScreenCapture(); }));
             _toolbar.Items.Add(TB("自动裁剪", "四角同色时去除多余背景 (F8)", delegate { DoAutoCrop(); }));
             _toolbar.Items.Add(TB("批量处理", "批量自动裁剪/缩放/转格式", delegate { new BatchProcessDialog().ShowDialog(this); }));
@@ -722,22 +729,19 @@ namespace ImageDesigner
 
         /// <summary>
         /// 工具栏快速入口（不弹窗）：全图颜色查询——排除背景色后输出整图全部非背景色像素
-        /// 颜色（含重复），相似度=1，查找范围自动按图片实际大小 (0,0)-(W-1,H-1)，
-        /// 生成乐玩(lwts.图色_找色多点)/大漠(dm.FindMultiColor)代码并自动复制，Toast 提示结果。
+        /// 颜色（含重复），只给三个参数：主色 / 偏移色 / 相似度，并附带乐玩与大漠调用，
+        /// 查找范围自动按图片实际大小 (0,0)-(W-1,H-1)，自动复制，Toast 提示结果。
         /// </summary>
-        internal void QuickRandomColor(bool useLw)
+        internal void QuickColorQuery()
         {
             if (_canvas.Image == null) { _lblMsg.Text = "请先打开图像再取色"; return; }
             int tol = AppSettings.GetInt("mpTol", 16);
-            int dir = AppSettings.GetInt("mpDir", 0);
-            int w = _canvas.Image.Width, h = _canvas.Image.Height;
             string sepOff = AppSettings.Get("mpSepOff", ",");
             if (sepOff.Length == 0) sepOff = ",";
             string sepInner = AppSettings.Get("mpSepInner", "|");
             if (sepInner.Length == 0) sepInner = "|";
             int count; Color bg; bool corner, trunc;
-            string code = ColorQuery.BuildMultiPointCode(useLw, _canvas.Image, tol,
-                0, 0, w - 1, h - 1, "1", dir, 2000,
+            string code = ColorQuery.BuildQueryCode(_canvas.Image, tol, 2000,
                 out count, out bg, out corner, out trunc, sepOff, sepInner);
             _lastQuickCode = code;
             if (count < 2)
@@ -749,13 +753,11 @@ namespace ImageDesigner
             bool withComments = AppSettings.GetInt("mpCopyFmt", 1) == 1;
             string text = withComments ? code : ColorQuery.StripComments(code);
             bool ok = ClipboardHelper.SetText(text);
-            string engine = useLw ? "乐玩" : "大漠";
-            string msg = engine + "全图颜色查询：非背景色像素 " + count + " 个（含重复）" +
+            _lblMsg.Text = "全图颜色查询：非背景色像素 " + count + " 个（含重复）" +
                 (trunc ? "，超出上限已截断" : "") +
                 (ok ? "，已" + (withComments ? "有注释版" : "无注释版") + "复制" : "，复制失败（剪贴板被占用）");
-            _lblMsg.Text = msg;
-            Toast.Show(this, "复制成功 — " + engine + " 全图颜色查询" + (withComments ? "（有注释版）" : "（无注释版）"),
-                "非背景色像素: " + count + " 个（含重复）\r\n范围: (0,0)-(" + (w - 1) + "," + (h - 1) + ")  相似度 1\r\n" + code,
+            Toast.Show(this, "复制成功 — 全图颜色查询" + (withComments ? "（有注释版）" : "（无注释版）"),
+                "非背景色像素: " + count + " 个（含重复）\r\n相似度 1\r\n" + code,
                 3200);
             if (_multiDlg != null && !_multiDlg.IsDisposed) _multiDlg.SetCodeText(code);
         }
@@ -919,6 +921,10 @@ namespace ImageDesigner
             }
             _btnCopyXYWH.Enabled = _btnCopyXYXY.Enabled = r.HasValue;
             _btnCopyColor.Enabled = true;
+            if (_tbSelLabel != null)
+                _tbSelLabel.Text = r.HasValue
+                    ? string.Format("选区: {0},{1} {2}x{3}", r.Value.X, r.Value.Y, r.Value.Width, r.Value.Height)
+                    : "选区: 无";
         }
 
         private void UpdateTitle()
@@ -1176,8 +1182,10 @@ namespace ImageDesigner
                 dir = AppSettings.Get("lastDir", "");
             if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir))
                 dir = Environment.GetFolderPath(Environment.SpecialFolder.MyPictures);
-            string baseName = _filePath != null ? Path.GetFileName(_filePath) : "未命名.png";
-            using (SaveImageDialog dlg = new SaveImageDialog(baseName, dir, AppSettings.GetInt("jpegQuality", 95)))
+            string initial = _filePath != null
+                ? _filePath
+                : Path.Combine(dir, "未命名.png");
+            using (SaveImageDialog dlg = new SaveImageDialog(initial, AppSettings.GetInt("jpegQuality", 95)))
             {
                 if (dlg.ShowDialog(this) != DialogResult.OK) return;
                 _filePath = dlg.SavedPath;

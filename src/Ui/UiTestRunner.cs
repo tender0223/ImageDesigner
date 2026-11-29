@@ -366,29 +366,29 @@ namespace ImageDesigner
                     mp2.Close();
                     Pump(150);
                     // 工具栏快速入口（不弹窗）：图色_找色多点 + 自动整图范围(0,0)-(22,22) + Toast 提示
-                    form.QuickRandomColor(true);
+                    form.QuickColorQuery();
                     Pump(200);
                     bool toastSeen = false;
                     List<Form> openForms = new List<Form>();
                     foreach (Form f in Application.OpenForms) openForms.Add(f);
                     foreach (Form f in openForms) { if (f is ToastForm) { toastSeen = true; f.Close(); } }
-                    T("工具栏乐玩取色→图色_找色多点(不弹窗/自动整图范围/Toast)", form.MultiPointDialog == null
+                    T("工具栏取色→三参数+乐玩调用", form.MultiPointDialog == null
                         && toastSeen
-                        && form.LastQuickCode.Contains("lwts.图色_找色多点 （0, 0, 22, 22, “042d6c”")
-                        && form.LastQuickCode.Contains("1|0|042d6c,2|0|042d6c")
-                        && form.LastQuickCode.Contains(", 1）")
+                        && form.LastQuickCode.Contains("主色 ＝ \"042d6c\"")
+                        && form.LastQuickCode.Contains("偏移色 ＝ \"")
+                        && form.LastQuickCode.Contains("相似度 ＝ 1")
+                        && form.LastQuickCode.Contains("lwts.图色_找色多点 （0, 0, 22, 22, 主色, 偏移色, 相似度）")
                         && form.StatusText.Contains("全图颜色查询")
                         && !form.LastQuickCode.Contains("ffffff")
                         && !form.LastQuickCode.Contains("命中x ＝ 0"));
                     LogLine("  debug 乐玩代码前160字: " + form.LastQuickCode.Substring(0, Math.Min(160, form.LastQuickCode.Length)));
-                    form.QuickRandomColor(false);
+                    form.QuickColorQuery();
                     Pump(200);
                     openForms = new List<Form>();
                     foreach (Form f in Application.OpenForms) openForms.Add(f);
                     foreach (Form f in openForms) { if (f is ToastForm) f.Close(); }
-                    T("工具栏大漠取色→dm.FindMultiColor(不弹窗/自动整图范围)", form.MultiPointDialog == null
-                        && form.LastQuickCode.Contains("dm.FindMultiColor(0, 0, 22, 22, \"042d6c\"")
-                        && form.LastQuickCode.Contains("1|0|042d6c,2|0|042d6c")
+                    T("工具栏取色→大漠调用", form.MultiPointDialog == null
+                        && form.LastQuickCode.Contains("dm.FindMultiColor(0, 0, 22, 22, 主色, 偏移色, 相似度")
                         && !form.LastQuickCode.Contains("ffffff"));
                     LogHandles("多点找色后");
                 }
@@ -530,11 +530,11 @@ namespace ImageDesigner
                 ClickPixel(form, 1, 1, 24f);
                 Pump(80);
 
-                // ---- 保存目录自选 ----
-                using (SaveImageDialog sd = new SaveImageDialog("目录测试.png", _workDir, 95))
+                // ---- 保存路径自选（完整路径直接编辑） ----
+                using (SaveImageDialog sd = new SaveImageDialog(Path.Combine(_workDir, "目录测试.png"), 95))
                 {
-                    sd.SetDir(Path.Combine(_workDir, "子目录"));
-                    T("保存对话框自选目录", sd.ComputePath().StartsWith(Path.Combine(_workDir, "子目录")));
+                    sd.SetPath(Path.Combine(_workDir, "自定义", "子目录测试.tif"));
+                    T("保存对话框自选完整路径", sd.ComputePath().StartsWith(Path.Combine(_workDir, "自定义")));
                 }
 
                 // ---- 屏幕截图核心 ----
@@ -554,7 +554,7 @@ namespace ImageDesigner
                     ImageOps.SaveBitmap(fmtBmp, pTif, 95, out flat);
                     T("ICO/GIF/TIFF 保存", File.Exists(pIco) && File.Exists(pGif) && File.Exists(pTif));
                 }
-                using (SaveImageDialog sd = new SaveImageDialog("演示.png", _workDir, 95))
+                using (SaveImageDialog sd = new SaveImageDialog(Path.Combine(_workDir, "演示.png"), 95))
                 {
                     T("保存对话框默认格式跟随扩展名", sd.ComputePath().EndsWith("演示.png"));
                     sd.SelectFormatIndex(5);
